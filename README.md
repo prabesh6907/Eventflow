@@ -201,7 +201,7 @@ The app can be deployed on any platform supporting Node.js:
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
+We welcome contributions.
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -211,13 +211,8 @@ We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.
 
 ## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
 
-## 📞 Support
-
-- **Email**: support@eventflow.com
-- **Documentation**: [docs.eventflow.com](https://docs.eventflow.com)
-- **Issues**: [GitHub Issues](https://github.com/prabesh6907/eventflow/issues)
 
 ## 🙏 Acknowledgments
 
@@ -228,6 +223,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-**Built with ❤️ by the Eventflow Team**
+**Built by the Eventflow Team**
 
 *Making event management effortless, one event at a time.*
