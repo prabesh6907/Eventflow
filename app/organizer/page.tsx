@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Plus, Calendar, Users, QrCode, Award, MoreHorizontal, Eye, Send, Download } from "lucide-react"
 import { Navbar } from "@/components/navbar"
 import { CreateEventDialog } from "@/components/create-event-dialog"
@@ -349,6 +350,9 @@ export default function OrganizerDashboard() {
   const [createEventOpen, setCreateEventOpen] = useState(false)
   const [qrCodeOpen, setQrCodeOpen] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<any>(null)
+  const [events, setEvents] = useState<any[]>([])
+  const [showEventDetails, setShowEventDetails] = useState<any>(null)
+  const [showEventReport, setShowEventReport] = useState<any>(null)
 
   useEffect(() => {
     const org = searchParams.get("org")
@@ -357,9 +361,21 @@ export default function OrganizerDashboard() {
     }
   }, [searchParams])
 
+  useEffect(() => {
+    // Initialize with mock data and load any saved events
+    const currentOrgData = organizationData[orgId as keyof typeof organizationData] || organizationData["cs-dept"]
+    const savedEvents = localStorage.getItem(`events_${orgId}`)
+    if (savedEvents) {
+      const parsedEvents = JSON.parse(savedEvents)
+      setEvents([...currentOrgData.events, ...parsedEvents])
+    } else {
+      setEvents(currentOrgData.events)
+    }
+  }, [orgId])
+
   // Get organization-specific data
   const currentOrgData = organizationData[orgId as keyof typeof organizationData] || organizationData["cs-dept"]
-  const mockEvents = currentOrgData.events
+  const mockEvents = events
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -377,6 +393,66 @@ export default function OrganizerDashboard() {
   const handleViewQR = (event: any) => {
     setSelectedEvent(event)
     setQrCodeOpen(true)
+  }
+
+  const handleViewDetails = (event: any) => {
+    setShowEventDetails(event)
+  }
+
+  const handleExportData = (event: any) => {
+    // Create CSV data for the event
+    const csvData = [
+      ['Event Title', 'Date', 'Location', 'Total Registrations', 'Attendance', 'Certificates Issued'],
+      [event.title, event.date, event.location, event.registrations, event.attended, event.certificates]
+    ]
+    
+    // Convert to CSV string
+    const csvString = csvData.map(row => row.join(',')).join('\n')
+    
+    // Create and download the file
+    const blob = new Blob([csvString], { type: 'text/csv' })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${event.title.replace(/\s+/g, '_')}_export.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+  }
+
+  const handleViewReport = (event: any) => {
+    setShowEventReport(event)
+  }
+
+  const handleCreateEvent = (eventData: any) => {
+    const newEvent = {
+      id: Date.now(),
+      title: eventData.title,
+      date: eventData.date,
+      time: eventData.time,
+      location: eventData.location,
+      description: eventData.description,
+      formFields: eventData.formFields,
+      registrations: 0,
+      attended: 0,
+      status: "upcoming",
+      certificates: 0,
+      registered: false,
+      organizer: currentOrgData.name,
+      capacity: 50, // Default capacity
+      registered_count: 0,
+      tags: ["Custom Event"],
+    }
+    
+    const updatedEvents = [...events, newEvent]
+    setEvents(updatedEvents)
+    
+    // Save to localStorage for persistence
+    const userCreatedEvents = updatedEvents.filter(e => !currentOrgData.events.find(orig => orig.id === e.id))
+    localStorage.setItem(`events_${orgId}`, JSON.stringify(userCreatedEvents))
+    
+    setCreateEventOpen(false)
   }
 
   const totalRegistrations = mockEvents.reduce((sum, event) => sum + event.registrations, 0)
@@ -508,7 +584,7 @@ export default function OrganizerDashboard() {
                           <div className="text-sm text-gray-500">Location: {event.location}</div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" onClick={() => handleViewDetails(event)}>
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </Button>
@@ -516,12 +592,6 @@ export default function OrganizerDashboard() {
                             <QrCode className="h-4 w-4 mr-2" />
                             QR Code
                           </Button>
-                          {event.status === "completed" && (
-                            <Button variant="outline" size="sm">
-                              <Send className="h-4 w-4 mr-2" />
-                              Send Certificates
-                            </Button>
-                          )}
                           <Button variant="ghost" size="sm">
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
@@ -639,11 +709,19 @@ export default function OrganizerDashboard() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleExportData(event)}
+                            >
                               <Download className="h-4 w-4 mr-2" />
                               Export Data
                             </Button>
-                            <Button variant="outline" size="sm">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleViewReport(event)}
+                            >
                               <Eye className="h-4 w-4 mr-2" />
                               View Report
                             </Button>
@@ -658,8 +736,189 @@ export default function OrganizerDashboard() {
         </Card>
       </div>
 
-      <CreateEventDialog open={createEventOpen} onOpenChange={setCreateEventOpen} />
+      <CreateEventDialog 
+        open={createEventOpen} 
+        onOpenChange={setCreateEventOpen} 
+        onEventCreate={handleCreateEvent}
+      />
       <QRCodeDialog open={qrCodeOpen} onOpenChange={setQrCodeOpen} event={selectedEvent} />
+      
+      {/* Event Details Dialog */}
+      {showEventDetails && (
+        <Dialog open={!!showEventDetails} onOpenChange={() => setShowEventDetails(null)}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{showEventDetails.title}</DialogTitle>
+              <DialogDescription>Event Details and Statistics</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <h4 className="font-medium mb-2">Event Information</h4>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-500">Date:</span>
+                    <p>{new Date(showEventDetails.date).toLocaleDateString()}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Time:</span>
+                    <p>{showEventDetails.time}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Location:</span>
+                    <p>{showEventDetails.location}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Status:</span>
+                    <p className="capitalize">{showEventDetails.status}</p>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h4 className="font-medium mb-2">Description</h4>
+                <p className="text-sm text-gray-600">{showEventDetails.description}</p>
+              </div>
+              <div>
+                <h4 className="font-medium mb-2">Statistics</h4>
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  <div className="text-center p-3 bg-blue-50 rounded">
+                    <p className="text-2xl font-bold text-blue-600">{showEventDetails.registrations}</p>
+                    <p className="text-gray-500">Registered</p>
+                  </div>
+                  <div className="text-center p-3 bg-green-50 rounded">
+                    <p className="text-2xl font-bold text-green-600">{showEventDetails.attended}</p>
+                    <p className="text-gray-500">Attended</p>
+                  </div>
+                  <div className="text-center p-3 bg-purple-50 rounded">
+                    <p className="text-2xl font-bold text-purple-600">{showEventDetails.certificates}</p>
+                    <p className="text-gray-500">Certificates</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Event Report Dialog */}
+      {showEventReport && (
+        <Dialog open={!!showEventReport} onOpenChange={() => setShowEventReport(null)}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                Event Report: {showEventReport.title}
+              </DialogTitle>
+              <DialogDescription>Comprehensive event statistics and performance metrics</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6">
+              {/* Event Summary */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-semibold mb-3 text-gray-800">Event Summary</h4>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-500">Date:</span>
+                    <p className="font-medium">{new Date(showEventReport.date).toLocaleDateString()}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Time:</span>
+                    <p className="font-medium">{showEventReport.time}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Location:</span>
+                    <p className="font-medium">{showEventReport.location}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Status:</span>
+                    <Badge className="bg-green-100 text-green-800">{showEventReport.status}</Badge>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <span className="text-gray-500">Description:</span>
+                  <p className="font-medium mt-1">{showEventReport.description}</p>
+                </div>
+              </div>
+
+              {/* Key Metrics */}
+              <div>
+                <h4 className="font-semibold mb-4 text-gray-800">Performance Metrics</h4>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-blue-50 p-4 rounded-lg text-center">
+                    <div className="flex items-center justify-center mb-2">
+                      <Users className="h-6 w-6 text-blue-600" />
+                    </div>
+                    <p className="text-2xl font-bold text-blue-600">{showEventReport.registrations}</p>
+                    <p className="text-sm text-gray-600">Total Registrations</p>
+                  </div>
+                  <div className="bg-green-50 p-4 rounded-lg text-center">
+                    <div className="flex items-center justify-center mb-2">
+                      <Users className="h-6 w-6 text-green-600" />
+                    </div>
+                    <p className="text-2xl font-bold text-green-600">{showEventReport.attended}</p>
+                    <p className="text-sm text-gray-600">Attendance</p>
+                  </div>
+                  <div className="bg-purple-50 p-4 rounded-lg text-center">
+                    <div className="flex items-center justify-center mb-2">
+                      <Award className="h-6 w-6 text-purple-600" />
+                    </div>
+                    <p className="text-2xl font-bold text-purple-600">{showEventReport.certificates}</p>
+                    <p className="text-sm text-gray-600">Certificates Issued</p>
+                  </div>
+                  <div className="bg-orange-50 p-4 rounded-lg text-center">
+                    <div className="flex items-center justify-center mb-2">
+                      <Calendar className="h-6 w-6 text-orange-600" />
+                    </div>
+                    <p className="text-2xl font-bold text-orange-600">
+                      {showEventReport.registrations > 0 ? Math.round((showEventReport.attended / showEventReport.registrations) * 100) : 0}%
+                    </p>
+                    <p className="text-sm text-gray-600">Attendance Rate</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Additional Insights */}
+              <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-lg">
+                <h4 className="font-semibold mb-3 text-gray-800">Event Insights</h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Registration Success Rate:</span>
+                    <span className="font-medium">
+                      {showEventReport.registrations > 0 ? '100%' : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">No-Show Rate:</span>
+                    <span className="font-medium">
+                      {showEventReport.registrations > 0 ? 
+                        Math.round(((showEventReport.registrations - showEventReport.attended) / showEventReport.registrations) * 100) : 0}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Certificate Completion Rate:</span>
+                    <span className="font-medium">
+                      {showEventReport.attended > 0 ? 
+                        Math.round((showEventReport.certificates / showEventReport.attended) * 100) : 0}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button 
+                  variant="outline" 
+                  onClick={() => handleExportData(showEventReport)}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export Data
+                </Button>
+                <Button onClick={() => setShowEventReport(null)}>
+                  Close Report
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

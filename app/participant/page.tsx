@@ -7,6 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 import { Calendar, Users, QrCode, Award, Search, MapPin, Clock, BookOpen, CheckCircle, AlertCircle } from "lucide-react"
 import { Navbar } from "@/components/navbar"
 import { QRScannerDialog } from "@/components/qr-scanner-dialog"
@@ -29,6 +32,12 @@ const organizationEvents = {
         capacity: 50,
         registered_count: 45,
         tags: ["Workshop", "React", "Frontend"],
+        formFields: [
+          { id: "1", type: "text", label: "Full Name", required: true },
+          { id: "2", type: "email", label: "Email Address", required: true },
+          { id: "3", type: "text", label: "Phone Number", required: true },
+          { id: "4", type: "select", label: "Experience Level", required: true, options: ["Beginner", "Intermediate", "Advanced"] },
+        ],
       },
       {
         id: 2,
@@ -43,6 +52,13 @@ const organizationEvents = {
         capacity: 80,
         registered_count: 67,
         tags: ["Seminar", "DSA", "Programming"],
+        formFields: [
+          { id: "1", type: "text", label: "Full Name", required: true },
+          { id: "2", type: "email", label: "Email Address", required: true },
+          { id: "3", type: "text", label: "Student ID", required: true },
+          { id: "4", type: "select", label: "Year of Study", required: true, options: ["1st Year", "2nd Year", "3rd Year", "4th Year"] },
+          { id: "5", type: "text", label: "Programming Experience (Years)", required: false },
+        ],
       },
       {
         id: 3,
@@ -91,6 +107,13 @@ const organizationEvents = {
         capacity: 45,
         registered_count: 38,
         tags: ["Cloud", "AWS", "Azure"],
+        formFields: [
+          { id: "1", type: "text", label: "Full Name", required: true },
+          { id: "2", type: "email", label: "Email Address", required: true },
+          { id: "3", type: "text", label: "Contact Number", required: true },
+          { id: "4", type: "select", label: "Cloud Platform Experience", required: false, options: ["None", "Beginner", "Intermediate", "Advanced"] },
+          { id: "5", type: "select", label: "Preferred Cloud Platform", required: false, options: ["AWS", "Azure", "Google Cloud", "No Preference"] },
+        ],
       },
       {
         id: 3,
@@ -360,6 +383,11 @@ export default function ParticipantDashboard() {
   const [qrScannerOpen, setQrScannerOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedFilter, setSelectedFilter] = useState("all")
+  const [showEventDetails, setShowEventDetails] = useState<any>(null)
+  const [showCertificate, setShowCertificate] = useState<any>(null)
+  const [showRegistrationForm, setShowRegistrationForm] = useState<any>(null)
+  const [registrationData, setRegistrationData] = useState<any>({})
+  const [events, setEvents] = useState<any[]>([])
 
   useEffect(() => {
     const org = searchParams.get("org")
@@ -368,9 +396,14 @@ export default function ParticipantDashboard() {
     }
   }, [searchParams])
 
+  useEffect(() => {
+    // Initialize events with organization data
+    const currentOrgData = organizationEvents[orgId as keyof typeof organizationEvents] || organizationEvents["cs-dept"]
+    setEvents(currentOrgData.events)
+  }, [orgId])
+
   // Get organization-specific data
   const currentOrgData = organizationEvents[orgId as keyof typeof organizationEvents] || organizationEvents["cs-dept"]
-  const events = currentOrgData.events
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -381,6 +414,30 @@ export default function ParticipantDashboard() {
       default:
         return "bg-gray-100 text-gray-800"
     }
+  }
+
+  const handleRegisterEvent = (event: any) => {
+    setShowRegistrationForm(event)
+    setRegistrationData({})
+  }
+
+  const handleSubmitRegistration = (event: any, formData: any) => {
+    setEvents(prev => prev.map(e => 
+      e.id === event.id 
+        ? { ...e, registered: true, registered_count: e.registered_count + 1 }
+        : e
+    ))
+    setShowRegistrationForm(null)
+    setRegistrationData({})
+    alert("Successfully registered for the event!")
+  }
+
+  const handleViewDetails = (event: any) => {
+    setShowEventDetails(event)
+  }
+
+  const handleGetCertificate = (event: any) => {
+    setShowCertificate(event)
   }
 
   const getStatusIcon = (status: string) => {
@@ -429,10 +486,6 @@ export default function ParticipantDashboard() {
               <Button variant="outline" onClick={() => setQrScannerOpen(true)}>
                 <QrCode className="h-4 w-4 mr-2" />
                 Quick Check-in
-              </Button>
-              <Button>
-                <Search className="h-4 w-4 mr-2" />
-                Browse Events
               </Button>
             </div>
           </div>
@@ -490,10 +543,9 @@ export default function ParticipantDashboard() {
         </div>
 
         <Tabs defaultValue="browse" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="browse">Browse Events</TabsTrigger>
             <TabsTrigger value="registered">My Events</TabsTrigger>
-            <TabsTrigger value="certificates">Certificates</TabsTrigger>
           </TabsList>
 
           <TabsContent value="browse" className="space-y-6 mt-6">
@@ -574,7 +626,7 @@ export default function ParticipantDashboard() {
                           </span>
                         </div>
                         <div className="flex gap-2 mb-4">
-                          {event.tags.map((tag, index) => (
+                          {event.tags.map((tag: string, index: number) => (
                             <Badge key={index} variant="secondary" className="text-xs">
                               {tag}
                             </Badge>
@@ -588,14 +640,18 @@ export default function ParticipantDashboard() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 ml-6">
-                        {event.status === "upcoming" && !event.registered && <Button size="sm">Register Now</Button>}
+                        {event.status === "upcoming" && !event.registered && (
+                          <Button size="sm" onClick={() => handleRegisterEvent(event)}>
+                            Register Now
+                          </Button>
+                        )}
                         {event.registered && event.status === "upcoming" && (
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" onClick={() => handleViewDetails(event)}>
                             View Details
                           </Button>
                         )}
                         {event.status === "completed" && event.registered && event.attended && (
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" onClick={() => handleGetCertificate(event)}>
                             <Award className="h-4 w-4 mr-2" />
                             Get Certificate
                           </Button>
@@ -645,12 +701,12 @@ export default function ParticipantDashboard() {
                         </div>
                         <div className="flex items-center gap-2 ml-6">
                           {event.status === "upcoming" && (
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" onClick={() => handleViewDetails(event)}>
                               View Details
                             </Button>
                           )}
                           {event.status === "completed" && event.attended && (
-                            <Button size="sm">
+                            <Button size="sm" onClick={() => handleGetCertificate(event)}>
                               <Award className="h-4 w-4 mr-2" />
                               Download Certificate
                             </Button>
@@ -662,51 +718,182 @@ export default function ParticipantDashboard() {
                 ))}
             </div>
           </TabsContent>
-
-          <TabsContent value="certificates" className="space-y-6 mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Your Certificates</CardTitle>
-                <CardDescription>Download and manage your event certificates</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4">
-                  {events
-                    .filter((event) => event.status === "completed" && event.registered && event.attended)
-                    .map((event) => (
-                      <Card key={event.id} className="hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <h4 className="font-semibold">{event.title}</h4>
-                              <p className="text-sm text-gray-600">
-                                Completed on {new Date(event.date).toLocaleDateString()}
-                              </p>
-                            </div>
-                            <Button size="sm">
-                              <Award className="h-4 w-4 mr-2" />
-                              Download
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  {events.filter((event) => event.status === "completed" && event.registered && event.attended)
-                    .length === 0 && (
-                    <div className="text-center py-12">
-                      <Award className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                      <p className="text-gray-500">No certificates available yet</p>
-                      <p className="text-sm text-gray-400">Complete events to earn certificates</p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
       </div>
 
       <QRScannerDialog open={qrScannerOpen} onOpenChange={setQrScannerOpen} />
+      
+      {/* Registration Form Dialog */}
+      {showRegistrationForm && (
+        <Dialog open={!!showRegistrationForm} onOpenChange={() => setShowRegistrationForm(null)}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Register for {showRegistrationForm.title}</DialogTitle>
+              <DialogDescription>
+                Please fill out the registration form to secure your spot
+              </DialogDescription>
+            </DialogHeader>
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleSubmitRegistration(showRegistrationForm, registrationData)
+              }}
+              className="space-y-4"
+            >
+              {showRegistrationForm.formFields?.map((field: any) => (
+                <div key={field.id} className="space-y-2">
+                  <Label htmlFor={field.id}>
+                    {field.label}
+                    {field.required && <span className="text-red-500 ml-1">*</span>}
+                  </Label>
+                  
+                  {field.type === "text" && (
+                    <Input
+                      id={field.id}
+                      type="text"
+                      value={registrationData[field.id] || ""}
+                      onChange={(e) => setRegistrationData((prev: any) => ({
+                        ...prev,
+                        [field.id]: e.target.value
+                      }))}
+                      required={field.required}
+                      placeholder={`Enter ${field.label.toLowerCase()}`}
+                    />
+                  )}
+                  
+                  {field.type === "email" && (
+                    <Input
+                      id={field.id}
+                      type="email"
+                      value={registrationData[field.id] || ""}
+                      onChange={(e) => setRegistrationData((prev: any) => ({
+                        ...prev,
+                        [field.id]: e.target.value
+                      }))}
+                      required={field.required}
+                      placeholder={`Enter ${field.label.toLowerCase()}`}
+                    />
+                  )}
+                  
+                  {field.type === "select" && (
+                    <Select
+                      value={registrationData[field.id] || ""}
+                      onValueChange={(value) => setRegistrationData((prev: any) => ({
+                        ...prev,
+                        [field.id]: value
+                      }))}
+                      required={field.required}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={`Select ${field.label.toLowerCase()}`} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {field.options?.map((option: string) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              ))}
+              
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setShowRegistrationForm(null)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  Complete Registration
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Event Details Dialog */}
+      {showEventDetails && (
+        <Dialog open={!!showEventDetails} onOpenChange={() => setShowEventDetails(null)}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{showEventDetails.title}</DialogTitle>
+              <DialogDescription>Event Information</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <h4 className="font-medium mb-2">Event Details</h4>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-500">Date:</span>
+                    <p>{new Date(showEventDetails.date).toLocaleDateString()}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Time:</span>
+                    <p>{showEventDetails.time}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Location:</span>
+                    <p>{showEventDetails.location}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Organizer:</span>
+                    <p>{showEventDetails.organizer}</p>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h4 className="font-medium mb-2">Description</h4>
+                <p className="text-sm text-gray-600">{showEventDetails.description}</p>
+              </div>
+              <div>
+                <h4 className="font-medium mb-2">Capacity</h4>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-blue-600 h-2 rounded-full"
+                    style={{ width: `${(showEventDetails.registered_count / showEventDetails.capacity) * 100}%` }}
+                  ></div>
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  {showEventDetails.registered_count} / {showEventDetails.capacity} registered
+                </p>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+      
+      {/* Certificate Dialog */}
+      {showCertificate && (
+        <Dialog open={!!showCertificate} onOpenChange={() => setShowCertificate(null)}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Certificate of Completion</DialogTitle>
+              <DialogDescription>Your certificate for {showCertificate.title}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                <Award className="h-16 w-16 mx-auto text-yellow-500 mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Certificate of Completion</h3>
+                <p className="text-gray-600 mb-2">This certifies that</p>
+                <p className="text-xl font-bold mb-2">Demo Participant</p>
+                <p className="text-gray-600 mb-2">has successfully completed</p>
+                <p className="text-lg font-semibold mb-4">{showCertificate.title}</p>
+                <p className="text-sm text-gray-500">
+                  Completed on {new Date(showCertificate.date).toLocaleDateString()}
+                </p>
+              </div>
+              <Button className="w-full">
+                Download Certificate
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

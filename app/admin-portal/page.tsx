@@ -54,8 +54,10 @@ export default function AdminPortalPage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
               <Link href="/" className="flex items-center space-x-2">
-                <Calendar className="h-8 w-8 text-blue-600" />
-                <span className="text-2xl font-bold text-gray-900">Eventflow</span>
+                <div className="p-2 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors duration-300">
+                  <Calendar className="h-6 w-6 text-white" />
+                </div>
+                <span className="text-2xl font-bold text-blue-600 hover:text-blue-700 transition-colors duration-300">Eventflow</span>
               </Link>
             </div>
             <Button variant="ghost" onClick={handleBack}>

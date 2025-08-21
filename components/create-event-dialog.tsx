@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils"
 interface CreateEventDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onEventCreate?: (eventData: any) => void
 }
 
 interface FormField {
@@ -34,8 +35,12 @@ interface FormField {
   options?: string[]
 }
 
-export function CreateEventDialog({ open, onOpenChange }: CreateEventDialogProps) {
+export function CreateEventDialog({ open, onOpenChange, onEventCreate }: CreateEventDialogProps) {
   const [date, setDate] = useState<Date>()
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [location, setLocation] = useState("")
+  const [time, setTime] = useState("")
   const [formFields, setFormFields] = useState<FormField[]>([
     { id: "1", type: "text", label: "Full Name", required: true },
     { id: "2", type: "email", label: "Email Address", required: true },
@@ -61,9 +66,35 @@ export function CreateEventDialog({ open, onOpenChange }: CreateEventDialogProps
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    // Handle form submission
-    console.log("Event created with fields:", formFields)
-    onOpenChange(false)
+    
+    if (!title || !date || !time || !location || !description) {
+      alert("Please fill in all required fields")
+      return
+    }
+    
+    const eventData = {
+      title,
+      date: date.toISOString().split('T')[0],
+      time,
+      location,
+      description,
+      formFields
+    }
+    
+    if (onEventCreate) {
+      onEventCreate(eventData)
+    }
+    
+    // Reset form
+    setTitle("")
+    setDate(undefined)
+    setTime("")
+    setLocation("")
+    setDescription("")
+    setFormFields([
+      { id: "1", type: "text", label: "Full Name", required: true },
+      { id: "2", type: "email", label: "Email Address", required: true },
+    ])
   }
 
   return (
@@ -78,7 +109,13 @@ export function CreateEventDialog({ open, onOpenChange }: CreateEventDialogProps
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="title">Event Title</Label>
-              <Input id="title" placeholder="Enter event title" required />
+              <Input 
+                id="title" 
+                placeholder="Enter event title" 
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required 
+              />
             </div>
             <div className="space-y-2">
               <Label>Event Date</Label>
@@ -102,17 +139,36 @@ export function CreateEventDialog({ open, onOpenChange }: CreateEventDialogProps
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="time">Event Time</Label>
-              <Input id="time" type="time" required />
+              <Input 
+                id="time" 
+                type="time" 
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                required 
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="location">Location</Label>
-              <Input id="location" placeholder="Event location" required />
+              <Input 
+                id="location" 
+                placeholder="Event location" 
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                required 
+              />
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
-            <Textarea id="description" placeholder="Describe your event..." className="min-h-[100px]" required />
+            <Textarea 
+              id="description" 
+              placeholder="Describe your event..." 
+              className="min-h-[100px]" 
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required 
+            />
           </div>
 
           <div className="space-y-4">

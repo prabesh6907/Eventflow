@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Users, Building2, Activity, Plus, Edit, Eye, Key, Shield, BarChart3 } from "lucide-react"
+import { Users, Building2, Activity, Edit, Eye, Shield, BarChart3 } from "lucide-react"
 import { Navbar } from "@/components/navbar"
 import {
   Dialog,
@@ -15,7 +15,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 
 // Mock data for organizations and their credentials
@@ -84,46 +83,10 @@ const organizationsData = [
 
 export default function AdminDashboard() {
   const [organizations, setOrganizations] = useState(organizationsData)
-  const [selectedOrg, setSelectedOrg] = useState<any>(null)
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isCredentialsDialogOpen, setIsCredentialsDialogOpen] = useState(false)
-  const [newOrgName, setNewOrgName] = useState("")
+  const [showOrgDetails, setShowOrgDetails] = useState<any>(null)
 
-  const generateCredentials = (orgName: string) => {
-    const username = orgName.toLowerCase().replace(/\s+/g, "_").substring(0, 10) + "_org"
-    const password = orgName.toLowerCase().replace(/\s+/g, "") + "2025"
-    return { username, password }
-  }
-
-  const handleCreateOrganization = () => {
-    if (!newOrgName.trim()) return
-
-    const credentials = generateCredentials(newOrgName)
-    const newOrg = {
-      id: newOrgName.toLowerCase().replace(/\s+/g, "-"),
-      name: newOrgName,
-      username: credentials.username,
-      password: credentials.password,
-      totalEvents: 0,
-      totalUsers: 0,
-      status: "active",
-      createdDate: new Date().toISOString().split("T")[0],
-    }
-
-    setOrganizations([...organizations, newOrg])
-    setNewOrgName("")
-    setIsCreateDialogOpen(false)
-  }
-
-  const handleViewCredentials = (org: any) => {
-    setSelectedOrg(org)
-    setIsCredentialsDialogOpen(true)
-  }
-
-  const handleUpdateCredentials = (orgId: string, newUsername: string, newPassword: string) => {
-    setOrganizations(
-      organizations.map((org) => (org.id === orgId ? { ...org, username: newUsername, password: newPassword } : org)),
-    )
+  const handleViewDetails = (org: any) => {
+    setShowOrgDetails(org)
   }
 
   const totalOrganizations = organizations.length
@@ -136,44 +99,11 @@ export default function AdminDashboard() {
       <Navbar role="admin" organizationName="System Administration" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex justify-between items-center mb-8">
+        <div className="mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
             <p className="text-gray-600 mt-2">Manage organizations, users, and system settings</p>
           </div>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Organization
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create New Organization</DialogTitle>
-                <DialogDescription>
-                  Add a new organization to the system. Credentials will be auto-generated.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="orgName">Organization Name</Label>
-                  <Input
-                    id="orgName"
-                    value={newOrgName}
-                    onChange={(e) => setNewOrgName(e.target.value)}
-                    placeholder="Enter organization name"
-                  />
-                </div>
-                <div className="flex justify-end space-x-2">
-                  <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button onClick={handleCreateOrganization}>Create Organization</Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
         </div>
 
         {/* Stats Cards */}
@@ -228,10 +158,8 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="organizations" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="organizations">Organizations</TabsTrigger>
-            <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
@@ -269,53 +197,15 @@ export default function AdminDashboard() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={() => handleViewCredentials(org)}>
-                              <Key className="h-4 w-4 mr-2" />
-                              Credentials
-                            </Button>
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" onClick={() => handleViewDetails(org)}>
                               <Eye className="h-4 w-4 mr-2" />
                               View Details
-                            </Button>
-                            <Button variant="outline" size="sm">
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit
                             </Button>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="users" className="space-y-6 mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>User Management</CardTitle>
-                <CardDescription>Manage system users and their permissions</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12">
-                  <Users className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                  <p className="text-gray-500">User management features will be implemented here</p>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="analytics" className="space-y-6 mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>System Analytics</CardTitle>
-                <CardDescription>View system-wide statistics and performance metrics</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12">
-                  <BarChart3 className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                  <p className="text-gray-500">Analytics dashboard will be displayed here</p>
                 </div>
               </CardContent>
             </Card>
@@ -349,48 +239,57 @@ export default function AdminDashboard() {
         </Tabs>
       </div>
 
-      {/* Credentials Dialog */}
-      <Dialog open={isCredentialsDialogOpen} onOpenChange={setIsCredentialsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Organization Credentials</DialogTitle>
-            <DialogDescription>View and manage login credentials for {selectedOrg?.name}</DialogDescription>
-          </DialogHeader>
-          {selectedOrg && (
+      {/* Organization Details Dialog */}
+      {showOrgDetails && (
+        <Dialog open={!!showOrgDetails} onOpenChange={() => setShowOrgDetails(null)}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{showOrgDetails.name}</DialogTitle>
+              <DialogDescription>Organization Details and Statistics</DialogDescription>
+            </DialogHeader>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="username">Username</Label>
-                <Input
-                  id="username"
-                  defaultValue={selectedOrg.username}
-                  onChange={(e) => setSelectedOrg({ ...selectedOrg, username: e.target.value })}
-                />
+                <h4 className="font-medium mb-2">Organization Information</h4>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-500">Organization ID:</span>
+                    <p>{showOrgDetails.id}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Status:</span>
+                    <p className="capitalize">{showOrgDetails.status}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Created Date:</span>
+                    <p>{new Date(showOrgDetails.createdDate).toLocaleDateString()}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Total Events:</span>
+                    <p>{showOrgDetails.totalEvents}</p>
+                  </div>
+                </div>
               </div>
               <div>
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  defaultValue={selectedOrg.password}
-                  onChange={(e) => setSelectedOrg({ ...selectedOrg, password: e.target.value })}
-                />
-              </div>
-              <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setIsCredentialsDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={() => {
-                    handleUpdateCredentials(selectedOrg.id, selectedOrg.username, selectedOrg.password)
-                    setIsCredentialsDialogOpen(false)
-                  }}
-                >
-                  Update Credentials
-                </Button>
+                <h4 className="font-medium mb-2">Statistics</h4>
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  <div className="text-center p-3 bg-blue-50 rounded">
+                    <p className="text-2xl font-bold text-blue-600">{showOrgDetails.totalEvents}</p>
+                    <p className="text-gray-500">Events</p>
+                  </div>
+                  <div className="text-center p-3 bg-green-50 rounded">
+                    <p className="text-2xl font-bold text-green-600">{showOrgDetails.totalUsers}</p>
+                    <p className="text-gray-500">Users</p>
+                  </div>
+                  <div className="text-center p-3 bg-purple-50 rounded">
+                    <p className="text-2xl font-bold text-purple-600">{showOrgDetails.status === 'active' ? 'Active' : 'Inactive'}</p>
+                    <p className="text-gray-500">Status</p>
+                  </div>
+                </div>
               </div>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }
