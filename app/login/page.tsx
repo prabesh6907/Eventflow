@@ -89,8 +89,10 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="flex items-center justify-center mb-8">
-          <Calendar className="h-8 w-8 text-blue-600 mr-2" />
-          <span className="text-2xl font-bold text-gray-900">Eventflow</span>
+          <div className="p-2 bg-blue-600 rounded-lg mr-2">
+            <Calendar className="h-6 w-6 text-white" />
+          </div>
+          <span className="text-2xl font-bold text-blue-600">Eventflow</span>
         </div>
 
         <Card className="shadow-xl border-0">
